@@ -213,7 +213,8 @@ checagem só na aplicação deixa aberta.
 
 ### C-III. Superfície da API
 
-- Endpoints anônimos: cadastro de doador, login, JWKS e health. Todo o resto exige token.
+- Endpoints anônimos: cadastro de doador, login, JWKS, health e documentação da API (OpenAPI e Swagger UI).
+  Todo o resto exige token.
 
 **Por quê:** RS256 com JWKS é o padrão do `fcg-identity`, e o Identity é o único repo que guarda credenciais
 e dados pessoais.
@@ -234,4 +235,4 @@ e dados pessoais.
 - A versão segue SemVer e é única para a cópia-mestra. MAJOR quando um princípio é removido ou redefinido;
   MINOR quando um princípio ou regra é acrescentado; PATCH para esclarecimento de texto.
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-28
+**Version**: 2.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-30

@@ -1,0 +1,222 @@
+openapi: 3.1.1
+info:
+  title: Conexão Solidária - Identity
+  version: v1
+  description: |
+    Cadastro de doadores, login e chaves públicas do token.
+
+    Todos os endpoints deste contrato são anônimos, assim como a documentação da API (OpenAPI e Swagger UI).
+    Qualquer outra rota exige token e devolve 401 sem ele.
+    O contrato do token está em token.md.
+paths:
+  /doadores:
+    post:
+      tags: [Doadores]
+      operationId: cadastrarDoador
+      summary: Cadastra um doador
+      description: Cria sempre uma conta com o perfil Doador. Campos desconhecidos são ignorados.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CadastrarDoadorRequest' }
+            example:
+              nome: Maria da Silva
+              email: maria@exemplo.com
+              cpf: 123.456.789-09
+              senha: Senha@123
+      responses:
+        '201':
+          description: Doador cadastrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CadastrarDoadorResponse' }
+        '400': { $ref: '#/components/responses/DadosInvalidos' }
+        '409':
+          description: |
+            Email ou CPF já cadastrado. O corpo é idêntico para email, CPF ou os dois repetidos.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflito
+                status: 409
+                detail: Já existe uma conta com os dados informados.
+  /tokens:
+    post:
+      tags: [Tokens]
+      operationId: autenticarUsuario
+      summary: Faz login e emite o token de acesso
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AutenticarUsuarioRequest' }
+            example:
+              email: maria@exemplo.com
+              senha: Senha@123
+      responses:
+        '200':
+          description: Credencial aceita
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+              example:
+                token: eyJhbGciOiJSUzI1NiIs...
+                tipo: Bearer
+                expiraEmSegundos: 3600
+        '400': { $ref: '#/components/responses/DadosInvalidos' }
+        '401':
+          description: |
+            Credencial inválida. O corpo é idêntico para email inexistente, senha errada, email malformado e senha
+            fora das regras do cadastro.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+                title: Não autenticado
+                status: 401
+                detail: Email ou senha inválidos.
+  /.well-known/jwks.json:
+    get:
+      tags: [Chaves]
+      operationId: obterChavesPublicas
+      summary: Publica as chaves públicas que verificam os tokens
+      security: []
+      responses:
+        '200':
+          description: Chaves públicas no formato JWKS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Jwks' }
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Informa se o serviço está no ar, sem consultar dependências
+      security: []
+      responses:
+        '200': { description: No ar }
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Informa se o serviço está pronto para receber requisições
+      security: []
+      responses:
+        '200': { description: Pronto }
+        '503': { description: Banco de dados indisponível }
+  /health:
+    get:
+      tags: [Health]
+      summary: Visão agregada, informativa
+      security: []
+      responses:
+        '200':
+          description: Tudo disponível
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Alguma dependência indisponível
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+components:
+  securitySchemes:
+    Bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    DadosInvalidos:
+      description: |
+        Campo ausente ou inválido. Todos os campos com problema vêm juntos, sem os valores enviados. Se o JSON estiver
+        malformado ou um campo tiver o tipo errado, a chave do erro é o caminho no JSON, como `$.cpf`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblemDetails' }
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+            title: Dados inválidos
+            status: 400
+            errors:
+              cpf: [O CPF é inválido.]
+              nome: [O nome é obrigatório.]
+  schemas:
+    CadastrarDoadorRequest:
+      type: object
+      required: [nome, email, cpf, senha]
+      properties:
+        nome: { type: string, maxLength: 200 }
+        email: { type: string, maxLength: 254, description: Não diferencia maiúsculas de minúsculas }
+        cpf: { type: string, description: 11 dígitos ou no formato 000.000.000-00 }
+        senha:
+          type: string
+          format: password
+          minLength: 8
+          description: Ao menos uma letra, um número e um caractere especial. Máximo de 72 bytes em UTF-8
+    CadastrarDoadorResponse:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    AutenticarUsuarioRequest:
+      type: object
+      required: [email, senha]
+      properties:
+        email: { type: string }
+        senha: { type: string, format: password }
+    TokenResponse:
+      type: object
+      required: [token, tipo, expiraEmSegundos]
+      properties:
+        token: { type: string }
+        tipo: { type: string, const: Bearer }
+        expiraEmSegundos: { type: integer, description: Igual à validade do token }
+    Jwks:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, use, alg, kid, n, e]
+            properties:
+              kty: { type: string, const: RSA }
+              use: { type: string, const: sig }
+              alg: { type: string, const: RS256 }
+              kid: { type: string }
+              n: { type: string }
+              e: { type: string }
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [Healthy, Degraded, Unhealthy] }
+        checks:
+          type: object
+          description: Situação de cada dependência, pelo nome
+          additionalProperties: { type: string, enum: [Healthy, Degraded, Unhealthy] }
+    ProblemDetails:
+      type: object
+      description: Não inclui traceId, para que respostas equivalentes sejam idênticas
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    ValidationProblemDetails:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
