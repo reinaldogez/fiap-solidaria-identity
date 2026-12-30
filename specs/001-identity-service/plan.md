@@ -22,12 +22,13 @@ As decisões e os seus motivos estão em [research.md](./research.md).
 **Language/Version**: C# / .NET 10 (LTS), ASP.NET Core 10
 
 **Primary Dependencies**: EF Core 10 + Npgsql, EFCore.NamingConventions, `Microsoft.AspNetCore.Authentication.JwtBearer`,
-BCrypt.Net-Next, `Microsoft.AspNetCore.OpenApi` + Swagger UI, Serilog, OpenTelemetry (OTLP). Versões em
-[research.md](./research.md#r12-pacotes-e-versões)
+BCrypt.Net-Next, `Microsoft.AspNetCore.OpenApi` + Swagger UI, Serilog, OpenTelemetry (OTLP). A Infrastructure referencia
+`Microsoft.Bcl.Cryptography` 10.0.16 direto, porque a versão que o `JwtBearer` traz tem uma vulnerabilidade conhecida.
+Versões em [research.md](./research.md#r12-pacotes-e-versões)
 
 **Storage**: PostgreSQL, banco exclusivo do serviço
 
-**Testing**: xUnit com `Assert`, NSubstitute, Testcontainers (PostgreSQL)
+**Testing**: xUnit 2 pelo VSTest, com `Assert`, NSubstitute e Testcontainers (PostgreSQL)
 
 **Target Platform**: container Linux, porta 8080, em Kubernetes local (MVP) e depois na AWS, com a mesma imagem
 

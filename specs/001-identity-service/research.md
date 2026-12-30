@@ -4,9 +4,8 @@
 
 A constitution já define a stack, então este documento registra só as escolhas que ela deixa em aberto.
 
-Os itens marcados com **(testado)** foram conferidos em um protótipo descartável com .NET 10. O comportamento das
-migrations foi conferido no código-fonte do EF Core 10 e do Npgsql 10, sem execução contra um banco. Os testes de
-integração devem confirmá-lo.
+Os itens marcados com **(testado)** foram conferidos em um protótipo descartável com .NET 10 e, quando dependem do
+banco, com PostgreSQL 17.
 
 ## R1. Aplicação das migrations
 
@@ -16,7 +15,7 @@ integração devem confirmá-lo.
 - Argumento `migrate`: o processo aplica as migrations e termina com código 0. Só exige a connection string.
 
 **Motivo**: o ops escolhe sem mudança de código nem segunda imagem. Com várias instâncias subindo juntas, o EF Core 10
-com Npgsql trava a tabela de histórico durante a migração, então uma aplica e as outras esperam.
+com Npgsql trava a tabela de histórico durante a migração, então uma aplica e as outras esperam **(testado)**.
 
 **Alternativas**: migration bundle ou script SQL, que exigem outro artefato no pipeline; projeto separado para migrar,
 que exige outra imagem.
@@ -140,22 +139,39 @@ disponíveis no NuGet em 2026-12-30:
 | Pacote | Versão | Projeto |
 | --- | --- | --- |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | Infrastructure |
+| `Microsoft.EntityFrameworkCore.Relational` | 10.0.16 | Infrastructure |
 | `EFCore.NamingConventions` | 10.0.1 | Infrastructure |
 | `Microsoft.EntityFrameworkCore.Design` e ferramenta `dotnet-ef` | 10.0.16 | Api (só desenvolvimento) |
 | `BCrypt.Net-Next` | 4.2.1 | Infrastructure |
-| `Microsoft.IdentityModel.JsonWebTokens` | a que o `JwtBearer` 10.0.16 traz | Infrastructure |
+| `Microsoft.IdentityModel.JsonWebTokens` | 8.19.2, a que o `JwtBearer` 10.0.16 traz | Infrastructure |
+| `Microsoft.Bcl.Cryptography` | 10.0.16 | Infrastructure |
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | 10.0.16 | Api |
 | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | Api |
 | `Swashbuckle.AspNetCore.SwaggerUI` | 10.3.1 | Api |
 | `Serilog.AspNetCore` | 10.0.0 | Api |
 | `OpenTelemetry.Extensions.Hosting`, `.Exporter.OpenTelemetryProtocol`, `.Instrumentation.AspNetCore`, `.Instrumentation.Runtime` | 1.22.0 | Api |
-| `xunit.v3` | 4.0.4 | testes |
+| `xunit` | 2.9.3 | testes |
 | `xunit.runner.visualstudio` | 4.0.2 | testes |
 | `Microsoft.NET.Test.Sdk` | 18.13.0 | testes |
 | `NSubstitute` | 6.2.0 | UnitTests |
 | `Testcontainers.PostgreSql` | 4.17.0 | IntegrationTests |
 | `Microsoft.AspNetCore.Mvc.Testing` | 10.0.16 | IntegrationTests |
 | Ferramentas `csharpier` e `husky` | 1.4.3 e 0.9.2 | repositório |
+
+**xUnit 2 pelo VSTest (testado)**: é o padrão dos outros projetos, e a ferramenta que executa as tarefas roda
+`dotnet test <csproj>` e lê a saída do VSTest. O `xunit.v3` 4 não serve, porque só roda pelo Microsoft.Testing.Platform.
+Por isso, o `global.json` não define `test.runner`. O `xunit.runner.visualstudio` 4.0.2 também executa testes do xUnit 2.
+
+**`Microsoft.Bcl.Cryptography` (testado)**: é dependência transitiva do `JwtBearer`, na versão 10.0.2, que tem a
+vulnerabilidade [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). O aviso NU1903 vira erro com
+`TreatWarningsAsErrors`. A referência direta à 10.0.16, a primeira versão corrigida, resolve.
+
+**`Microsoft.EntityFrameworkCore.Relational` (testado)**: o provider do Npgsql traz o EF Core 10.0.15, e o `Design` leva só
+a Api para a 10.0.16. Sem a referência direta, a DLL da Api copiada para a saída dos testes não carrega e o processo
+termina com `FileNotFoundException`. A versão deve ser sempre a mesma do `Design`.
+
+**Infrastructure**: usa o `FrameworkReference` de `Microsoft.AspNetCore.App` para ter Options e `IHostedService` sem
+pacotes extras.
 
 **Nenhuma tecnologia nova**: a tabela só escolhe os pacotes que materializam o que a constitution cita. Ela não nomeia
 `Microsoft.AspNetCore.Mvc.Testing`, que faz parte do ASP.NET Core e sobe a API em memória nos testes de integração.
