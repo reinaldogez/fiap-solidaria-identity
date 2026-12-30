@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Solidaria.Identity.Api/Solidaria.Identity.Api.csproj" />
+    <Project Path="src/Solidaria.Identity.Application/Solidaria.Identity.Application.csproj" />
+    <Project Path="src/Solidaria.Identity.Domain/Solidaria.Identity.Domain.csproj" />
+    <Project Path="src/Solidaria.Identity.Infrastructure/Solidaria.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Solidaria.Identity.IntegrationTests/Solidaria.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/Solidaria.Identity.UnitTests/Solidaria.Identity.UnitTests.csproj" />
+  </Folder>
+</Solution>

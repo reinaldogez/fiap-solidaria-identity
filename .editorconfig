@@ -21,6 +21,7 @@ indent_size = 2
 # ============================================================================
 # Analyzer enforcement
 # ============================================================================
+[*.cs]
 dotnet_analyzer_diagnostic.category-Style.severity = warning
 dotnet_analyzer_diagnostic.category-Performance.severity = warning
 dotnet_analyzer_diagnostic.category-Reliability.severity = warning
@@ -38,6 +39,7 @@ dotnet_diagnostic.CA1727.severity = warning
 dotnet_diagnostic.CA2007.severity = none
 # LoggerMessage source-gen é overkill para este serviço; log estruturado direto basta
 dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.IDE0058.severity = none
 
 # ============================================================================
 # C# files
@@ -303,12 +305,3 @@ dotnet_diagnostic.CA1849.severity = none
 [**/Migrations/*.cs]
 generated_code = true
 dotnet_diagnostic.IDE0161.severity = none
-
-# ============================================================================
-# Código gerado pelo Reqnroll (code-behind das features BDD)
-# ============================================================================
-[tests/Fcg.Catalog.Tests.Bdd/Features/**.feature.cs]
-generated_code = true
-# Warnings comuns em código gerado pelo Reqnroll (await ausente / variável não usada)
-dotnet_diagnostic.CS4014.severity = none
-dotnet_diagnostic.CS0219.severity = none

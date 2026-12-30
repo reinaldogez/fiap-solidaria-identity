@@ -18,12 +18,6 @@
 *.yml       text eol=lf
 *.yaml      text eol=lf
 *.sh        text eol=lf
-*.feature   text eol=lf
-
-# Code-behind gerado pelo Reqnroll: o gerador emite CRLF no Windows; sem esta
-# excecao, cada rebuild regeneraria o arquivo e sujaria o `git status` com uma
-# diferenca que e so de final de linha. Fica versionado como o gerador emite.
-*.feature.cs -text
 
 # Scripts do Windows mantem CRLF.
 *.cmd       text eol=crlf

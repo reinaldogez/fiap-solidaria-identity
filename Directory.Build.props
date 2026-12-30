@@ -1,6 +1,13 @@
 <Project>
 
   <PropertyGroup>
+    <Nullable>enable</Nullable>
+
+    <!-- Sem o arquivo de documentacao, o build nao aplica a IDE0005 (using sobrando).
+         A CS1591 exigiria comentario XML em todo membro publico. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
     <!-- Liga os analisadores de estilo IDExxxx no build (equivalente ao dotnet format style). -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
